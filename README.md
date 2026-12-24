@@ -1,8 +1,32 @@
 # ThreatProfile
 
-**Automated Tier-1 IOC enrichment: correlates an IP across multiple threat intel sources, maps its behavior to MITRE ATT&CK, and surfaces the CVEs relevant to its exposed services — the same triage workflow a SOC analyst runs manually, encoded as a repeatable pipeline.**
+ThreatProfile brings IP reputation, infrastructure observations and candidate ATT&CK mappings into one record for first-line SOC triage. The [enrichment service](backend/intel/services.py) combines AbuseIPDB, VirusTotal and Shodan data.
 
-## The Analyst Workflow This Replaces
+## Read a profile
+
+```mermaid
+flowchart TD
+    A[IP under review] --> B[AbuseIPDB reports]
+    A --> C[VirusTotal verdicts]
+    A --> D[Shodan observations]
+    B --> E[Analyst profile]
+    C --> E
+    D --> E
+    D --> F[Candidate CVEs]
+```
+
+| Signal | What to verify before escalating |
+| --- | --- |
+| Abuse confidence and report count | Compare dates and context with your local event. A shared address may represent multiple users. |
+| Vendor verdicts | Check whether providers actually returned results. Missing data is different from a clean verdict. |
+| Ports and candidate CVEs | Confirm the product, version and exposure. A port number alone cannot identify a vulnerable installation. |
+| ATT&CK mappings and generated Sigma rules | Validate the behavior against local telemetry and test the rule on known events. |
+
+For example, a reported address and a port observation can justify reviewing authentication logs. They cannot establish a successful login. Record the source timestamps and any provider failures alongside the conclusion.
+
+Only submit indicators approved for disclosure to external providers. Keep API keys and raw responses out of public tickets.
+
+## Analyst workflow
 
 When an alert fires on a suspicious source IP, a Tier-1 analyst typically has to:
 1. Check reputation across AbuseIPDB and VirusTotal
